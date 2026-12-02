@@ -29,6 +29,7 @@ import * as notify from './src/notify';
 import * as fb from './src/feedback';
 import appJson from './app.json';
 import { exportCsv, exportJson } from './src/export';
+import { reviewOnOpen, reviewOnValue } from './src/review';
 import { seedDemo } from './src/demo';
 import { useDuo } from './src/duo';
 import AiAssist from './src/aiAssist';
@@ -501,6 +502,7 @@ function ResultScreen({ navigation, route }) {
                 matchConfidence: h.confidence,
               });
               await notify.rescheduleAll(await db.listAppliances(), { requestPermission: false }).catch(() => 0);
+              reviewOnValue();
               setSaving(false);
               navigation.navigate('Detail', { id });
             }}
@@ -634,6 +636,7 @@ function AddApplianceScreen({ navigation, route }) {
             lastReplacedAt: date || null,
           });
           await notify.rescheduleAll(await db.listAppliances(), { requestPermission: false }).catch(() => 0);
+              reviewOnValue();
           navigation.navigate('Detail', { id });
         }}
       />
@@ -689,6 +692,7 @@ function DetailScreen({ navigation, route }) {
           setBusy(true);
           await db.addLog(appliance.id, { partNo: appliance.part_no, date: todayStr(), cost: null, note: 'Replaced' });
           await notify.rescheduleAll(await db.listAppliances(), { requestPermission: false }).catch(() => 0);
+              reviewOnValue();
           await load();
           setBusy(false);
         }}
@@ -1072,6 +1076,11 @@ export default function App() {
 }
 
 function AppScreens() {
+  // Rating prompt: one open per launch; the native side decides whether asking is fair.
+  useEffect(() => {
+    reviewOnOpen();
+  }, []);
+
   // Looping screenshot tour: five product screens, 6s each, so a CI capture pass
   // always lands on every screen no matter how slow the screenshot command is.
   useEffect(() => {
